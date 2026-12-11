@@ -27,7 +27,7 @@ export function Navbar({
     <>
       {/* Minimal Transparent Top Bar */}
       <header className="fixed top-0 inset-x-0 z-40 bg-gradient-to-b from-obsidian/80 via-obsidian/30 to-transparent transition-all duration-500">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 sm:px-10 lg:px-14 py-5">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 sm:px-10 lg:px-14 py-4 sm:py-5">
           {/* Brand Emblem */}
           <button
             type="button"
@@ -88,12 +88,13 @@ export function Navbar({
         </div>
       </header>
 
-      {/* Mobile Floating Dock (Strictly the 4 requested items) */}
+      {/* Mobile Floating Dock (Strictly the 4 requested items, safe-area aware) */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md"
+        className="md:hidden fixed inset-x-0 z-40 flex justify-center px-3 pointer-events-none"
+        style={{ bottom: 'max(1rem, env(safe-area-inset-bottom))' }}
       >
-        <div className="glass-pill flex items-center justify-around rounded-full px-2 py-2">
+        <div className="pointer-events-auto glass-pill grid w-full max-w-md grid-cols-4 items-center rounded-full p-1.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeSection === item.id;
@@ -102,15 +103,16 @@ export function Navbar({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`relative flex flex-col items-center gap-1 rounded-full px-3.5 py-1.5 transition-colors ${
-                  active ? 'text-amberGlow' : 'text-sand/70 hover:text-parchment'
+                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-full px-1 py-1.5 transition-all active:scale-95 ${
+                  active
+                    ? 'bg-amberGlow/15 text-amberGlow'
+                    : 'text-sand/75 hover:text-parchment'
                 }`}
               >
-                <Icon className="h-4 w-4" />
-                <span className="text-[10px] tracking-[0.08em]">{item.label}</span>
-                {active && (
-                  <span className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-amberGlow" />
-                )}
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="whitespace-nowrap text-[10px] tracking-[0.04em]">
+                  {item.label}
+                </span>
               </button>
             );
           })}

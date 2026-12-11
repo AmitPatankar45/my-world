@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { RefObject, useEffect, useMemo, useRef } from 'react';
 import { resolveMediaUrl } from '../services/storageService';
 
 interface FloatingFrameItem {
@@ -11,6 +11,7 @@ interface HeroWorld3DProps {
   frames: FloatingFrameItem[];
   isEntering: boolean;
   reducedMotion?: boolean;
+  mobileStageRef?: RefObject<HTMLDivElement | null>;
 }
 
 interface Vec3 {
@@ -56,10 +57,13 @@ export function HeroWorld3D({
   frames,
   isEntering,
   reducedMotion = false,
+  mobileStageRef,
 }: HeroWorld3DProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const enteringRef = useRef(isEntering);
   enteringRef.current = isEntering;
+  const stageRef = useRef(mobileStageRef);
+  stageRef.current = mobileStageRef;
 
   const displayFrames = useMemo(() => frames.slice(0, 6), [frames]);
   const loadedImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
@@ -100,6 +104,22 @@ export function HeroWorld3D({
     let width = 0;
     let height = 0;
     let dpr = 1;
+    let mobileStageCenterY: number | null = null;
+    let effectActive = true;
+
+    const measureMobileStage = () => {
+      const stageEl = stageRef.current?.current;
+      const viewW = canvas.clientWidth || window.innerWidth;
+      if (!stageEl || viewW >= 1024) {
+        mobileStageCenterY = null;
+        return;
+      }
+      const canvasRect = canvas.getBoundingClientRect();
+      const stageRect = stageEl.getBoundingClientRect();
+      if (stageRect.height > 0) {
+        mobileStageCenterY = stageRect.top - canvasRect.top + stageRect.height * 0.5;
+      }
+    };
 
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -108,10 +128,26 @@ export function HeroWorld3D({
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      measureMobileStage();
     };
 
     resize();
     window.addEventListener('resize', resize);
+    const stageEl = stageRef.current?.current;
+    const observeTarget = stageEl?.parentElement || stageEl;
+    const stageObserver =
+      observeTarget && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => measureMobileStage())
+        : null;
+    if (stageObserver && observeTarget) {
+      stageObserver.observe(observeTarget);
+    }
+    const fontMeasureTimer = window.setTimeout(measureMobileStage, 120);
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      document.fonts.ready.then(() => {
+        if (effectActive) measureMobileStage();
+      });
+    }
 
     const pointer = { x: 0, y: 0 };
     const handleMouseMove = (e: MouseEvent) => {
@@ -164,11 +200,19 @@ export function HeroWorld3D({
 
       ctx.clearRect(0, 0, width, height);
 
-      const fovScale = Math.min(width, height) * 0.92;
+      const isMobile = width < 1024;
+      const isPhone = width < 640;
+      const fovScale = Math.min(width, height) * (isPhone ? 0.92 : 0.95);
+      const globeZ = isPhone ? -1.55 : isMobile ? -1.35 : -1.15;
+      const globeDepth = cam.z - globeZ;
+      // On mobile/tablet, anchor the 3D globe directly inside the measured stage box right above the text
+      const targetScreenY =
+        mobileStageCenterY !== null ? mobileStageCenterY : height * (isPhone ? 0.28 : 0.26);
+      const mobileTopWorldY = ((height * 0.5 - targetScreenY) / fovScale) * globeDepth;
       const globeCenter: Vec3 = {
-        x: width < 900 ? 0.2 : 1.55,
-        y: width < 900 ? 0.45 : 0.35,
-        z: -1.1,
+        x: isMobile ? 0 : 2.1,
+        y: isMobile ? mobileTopWorldY : 0.62,
+        z: globeZ,
       };
 
       // 1. Background 3D Golden Dust Field
@@ -347,14 +391,18 @@ export function HeroWorld3D({
       }
 
       // 3. Orbiting 3D Memory Photograph Frames (Depth-Sorted)
+      const isCompact = width < 1024;
       const projectedFrames = displayFrames
         .map((frame, index) => {
           const baseAngle = (index / Math.max(displayFrames.length, 1)) * Math.PI * 2 + 0.4;
           const orbitAngle = baseAngle + t * 0.075;
-          const orbitRadius = 3.05 + (index % 2) * 0.55;
+          const orbitRadius = (isPhone ? 2.15 : isCompact ? 2.65 : 3.05) + (index % 2) * (isPhone ? 0.28 : isCompact ? 0.35 : 0.55);
           const worldPos: Vec3 = {
             x: globeCenter.x + Math.cos(orbitAngle) * orbitRadius,
-            y: globeCenter.y + ((index % 3) - 1) * 0.78 + Math.sin(t * 0.65 + index) * 0.16,
+            y:
+              globeCenter.y +
+              ((index % 3) - 1) * (isPhone ? 0.38 : isCompact ? 0.52 : 0.78) +
+              Math.sin(t * 0.65 + index) * 0.14,
             z: globeCenter.z + Math.sin(orbitAngle) * (orbitRadius * 0.72),
           };
           const proj = projectPoint(worldPos, cam, width, height, fovScale);
@@ -365,10 +413,10 @@ export function HeroWorld3D({
 
       for (const item of projectedFrames) {
         const { frame, proj, orbitAngle } = item;
-        const cardH = Math.min(180, Math.max(64, proj.scale * 1.05));
+        const cardH = Math.min(isPhone ? 96 : isCompact ? 138 : 184, Math.max(52, proj.scale * 1.0));
         const foreshorten = 0.55 + Math.abs(Math.cos(orbitAngle + 0.3)) * 0.45;
         const cardW = cardH * 0.78 * foreshorten;
-        const depthAlpha = Math.max(0.32, Math.min(0.95, 5.2 / proj.depth));
+        const depthAlpha = Math.max(0.28, Math.min(isCompact ? 0.78 : 0.95, 5.2 / proj.depth));
 
         ctx.save();
         ctx.globalAlpha = depthAlpha;
@@ -438,7 +486,10 @@ export function HeroWorld3D({
     rafId = requestAnimationFrame(draw);
 
     return () => {
+      effectActive = false;
       cancelAnimationFrame(rafId);
+      window.clearTimeout(fontMeasureTimer);
+      stageObserver?.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', handleMouseMove);
     };

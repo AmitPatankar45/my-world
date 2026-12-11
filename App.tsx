@@ -21,6 +21,7 @@ import { MemoryComposer } from './components/MemoryComposer';
 import { PhotoLightbox } from './components/PhotoLightbox';
 import { AuthModal } from './components/AuthModal';
 import { LoadingSanctuary } from './components/LoadingSanctuary';
+import { removeAllVoiceNotesForTrip } from './utils/journalExtras';
 
 export function App() {
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -149,6 +150,7 @@ export function App() {
 
   const handleDeleteTrip = async (trip: TripMemory) => {
     await deleteTrip(trip, user?.id);
+    removeAllVoiceNotesForTrip(trip.id);
     setTrips((prev) => prev.filter((t) => t.id !== trip.id));
     setSelectedTrip(null);
     setActiveSection('memories');
@@ -175,7 +177,8 @@ export function App() {
     items: MediaItem[],
     initialIndex: number,
     tripTitle?: string,
-    locationName?: string
+    locationName?: string,
+    initialAutoPlay = false
   ) => {
     setLightbox({
       isOpen: true,
@@ -183,6 +186,7 @@ export function App() {
       initialIndex,
       tripTitle,
       locationName,
+      initialAutoPlay,
     });
   };
 
@@ -212,7 +216,8 @@ export function App() {
           initialIndex={lightbox.initialIndex}
           tripTitle={lightbox.tripTitle}
           locationName={lightbox.locationName}
-          onClose={() => setLightbox((prev) => ({ ...prev, isOpen: false }))}
+          initialAutoPlay={lightbox.initialAutoPlay}
+          onClose={() => setLightbox((prev) => ({ ...prev, isOpen: false, initialAutoPlay: false }))}
         />
       </div>
     );
@@ -221,7 +226,7 @@ export function App() {
   const mustSignIn = isSupabaseConfigured && authReady && !user;
 
   return (
-    <div className="film-grain min-h-screen bg-obsidian text-parchment relative">
+    <div className="film-grain min-h-screen overflow-x-clip bg-obsidian text-parchment relative">
       {loading && <LoadingSanctuary />}
 
       {activeSection !== 'home' && <AmbientParticles disabled={prefersReducedMotion} />}
@@ -240,6 +245,7 @@ export function App() {
             key={`trip-${selectedTrip.id}`}
             trip={selectedTrip}
             placeName={getPlaceName(selectedTrip.placeSlug)}
+            userId={user?.id}
             onBack={() => setSelectedTrip(null)}
             onEdit={(trip) => {
               setEditingTrip(trip);
@@ -315,7 +321,8 @@ export function App() {
         initialIndex={lightbox.initialIndex}
         tripTitle={lightbox.tripTitle}
         locationName={lightbox.locationName}
-        onClose={() => setLightbox((prev) => ({ ...prev, isOpen: false }))}
+        initialAutoPlay={lightbox.initialAutoPlay}
+        onClose={() => setLightbox((prev) => ({ ...prev, isOpen: false, initialAutoPlay: false }))}
       />
 
       <AuthModal

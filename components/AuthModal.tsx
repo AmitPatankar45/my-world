@@ -138,7 +138,7 @@ export function AuthModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
+                className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-base sm:text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
               />
             </div>
 
@@ -153,7 +153,7 @@ export function AuthModal({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
+                className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-base sm:text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
               />
             </div>
 

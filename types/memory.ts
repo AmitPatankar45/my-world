@@ -55,4 +55,5 @@ export interface LightboxState {
   initialIndex: number;
   tripTitle?: string;
   locationName?: string;
+  initialAutoPlay?: boolean;
 }

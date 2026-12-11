@@ -81,9 +81,11 @@ export function ResolvedVideo({
     );
   }
 
+  const videoSrc = !poster && !resolved.includes('#') ? `${resolved}#t=0.1` : resolved;
+
   return (
     <video
-      src={resolved}
+      src={videoSrc}
       poster={poster}
       controls={controls}
       playsInline

@@ -1,10 +1,10 @@
 import { supabase, STORAGE_BUCKET, isSupabaseConfigured } from '../lib/supabase';
 import { PlaceCollection, TripMemory, MediaItem, MemoryEntry } from '../types/memory';
 
-const LOCAL_TRIPS_KEY = 'my_world_trips_v9';
-const LOCAL_PLACES_KEY = 'my_world_places_v9';
-const LOCAL_SEEDED_KEY = 'my_world_seeded_v9';
-const LOCAL_DELETED_DEFAULT_KEY = 'my_world_deleted_defaults_v9';
+const LOCAL_TRIPS_KEY = 'my_world_trips_v10';
+const LOCAL_PLACES_KEY = 'my_world_places_v10';
+const LOCAL_SEEDED_KEY = 'my_world_seeded_v10';
+const LOCAL_DELETED_DEFAULT_KEY = 'my_world_deleted_defaults_v10';
 
 const IDB_NAME = 'my_world_media_db';
 const IDB_VERSION = 1;
@@ -262,10 +262,10 @@ export async function loadJournalData(
 
   // Local IndexedDB + localStorage mode
   if (!hasSeededLocally()) {
-    // Preserve any custom trips the user manually added under v8 while updating seeded data
+    // Preserve any custom trips the user manually added under v9 while updating seeded data
     let customTrips: TripMemory[] = [];
     try {
-      const prevRaw = localStorage.getItem('my_world_trips_v8');
+      const prevRaw = localStorage.getItem('my_world_trips_v9');
       if (prevRaw) {
         const prevTrips = JSON.parse(prevRaw) as TripMemory[];
         const defaultIds = new Set(defaultTrips.map((t) => t.id));
@@ -278,14 +278,19 @@ export async function loadJournalData(
       customTrips = [];
     }
 
-    for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8']) {
+    for (const v of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9']) {
       localStorage.removeItem(`my_world_trips_${v}`);
       localStorage.removeItem(`my_world_places_${v}`);
       localStorage.removeItem(`my_world_seeded_${v}`);
       localStorage.removeItem(`my_world_deleted_defaults_${v}`);
     }
 
-    const mergedTrips = [...customTrips, ...defaultTrips];
+    const seenIds = new Set<string>();
+    const mergedTrips = [...customTrips, ...defaultTrips].filter((t) => {
+      if (seenIds.has(t.id)) return false;
+      seenIds.add(t.id);
+      return true;
+    });
     writeLocalPlaces(defaultPlaces);
     writeLocalTrips(mergedTrips);
     markSeededLocally();
