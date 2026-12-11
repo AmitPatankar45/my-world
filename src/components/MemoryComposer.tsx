@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { MediaItem, MemoryEntry, PlaceCollection, TripMemory } from '../types/memory';
 import { uploadMediaFile } from '../services/storageService';
+import { getTripMoods, MOOD_PRESETS, setTripMoods } from '../utils/journalExtras';
+import { normalizeUploadedImage } from '../utils/mediaHelpers';
 import { ResolvedImage, ResolvedVideo } from './ResolvedMedia';
 
 interface MemoryComposerProps {
@@ -53,6 +55,9 @@ export function MemoryComposer({
 
   const [shortMemory, setShortMemory] = useState(initialTrip?.shortMemory || '');
   const [description, setDescription] = useState(initialTrip?.description || '');
+  const [selectedMoods, setSelectedMoods] = useState<string[]>(() =>
+    initialTrip ? getTripMoods(initialTrip.id) : []
+  );
   const [coverImage, setCoverImage] = useState(initialTrip?.coverImage || '');
 
   const [media, setMedia] = useState<MediaItem[]>(initialTrip?.media || []);
@@ -87,14 +92,15 @@ export function MemoryComposer({
     setErrorMsg(null);
     try {
       const added: MediaItem[] = [];
-      for (const file of Array.from(files)) {
+      for (const rawFile of Array.from(files)) {
+        const file = kind === 'photo' ? await normalizeUploadedImage(rawFile) : rawFile;
         const { url, storagePath } = await uploadMediaFile(file, userId, tripIdRef);
         added.push({
           id: crypto.randomUUID(),
           type: kind,
           url,
           storagePath,
-          caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' '),
+          caption: rawFile.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' '),
           story: '',
           takenAt: formatDateDisplay(visitDate),
           aspectRatio: 'landscape',
@@ -241,6 +247,7 @@ export function MemoryComposer({
         updatedAt: new Date().toISOString(),
       };
 
+      setTripMoods(payload.id, selectedMoods);
       await onSaveTrip(payload, newPlace);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Could not save this memory.');
@@ -250,7 +257,7 @@ export function MemoryComposer({
   };
 
   return (
-    <section className="animate-fade-up relative z-10 mx-auto max-w-4xl px-6 sm:px-10 pt-32 pb-36">
+    <section className="animate-fade-up relative z-10 mx-auto max-w-4xl px-5 sm:px-10 pt-24 sm:pt-32 pb-32 sm:pb-36">
       <div className="flex items-center justify-between gap-4 mb-10">
         <button
           type="button"
@@ -283,7 +290,7 @@ export function MemoryComposer({
         )}
 
         {/* Section 1: Journey Essence */}
-        <div className="glass-surface rounded-3xl p-6 sm:p-8 space-y-6">
+        <div className="glass-surface rounded-3xl p-5 sm:p-8 space-y-6">
           <p className="text-[11px] uppercase tracking-[0.24em] text-amberGlow">
             01 · Destination & Dates
           </p>
@@ -298,7 +305,7 @@ export function MemoryComposer({
                 value={tripName}
                 onChange={(e) => setTripName(e.target.value)}
                 placeholder="e.g., Lanterns After Rain in Gion"
-                className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
+                className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-base sm:text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
               />
             </div>
 
@@ -311,7 +318,7 @@ export function MemoryComposer({
                 value={destinationName}
                 onChange={(e) => setDestinationName(e.target.value)}
                 placeholder="e.g., Kyoto, Japan"
-                className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
+                className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-base sm:text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
               />
             </div>
 
@@ -323,7 +330,7 @@ export function MemoryComposer({
                 value={locationName}
                 onChange={(e) => setLocationName(e.target.value)}
                 placeholder="e.g., Higashiyama & Arashiyama"
-                className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
+                className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-base sm:text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
               />
             </div>
 
@@ -336,7 +343,7 @@ export function MemoryComposer({
                 required
                 value={visitDate}
                 onChange={(e) => setVisitDate(e.target.value)}
-                className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-sm text-parchment focus:border-amberGlow focus:outline-none"
+                className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-base sm:text-sm text-parchment focus:border-amberGlow focus:outline-none"
               />
             </div>
           </div>
@@ -362,7 +369,7 @@ export function MemoryComposer({
                     key={p.id}
                     type="button"
                     onClick={() => setPlaceSlug(p.slug)}
-                    className={`rounded-full px-4 py-2 text-xs tracking-[0.12em] transition-all ${
+                    className={`min-h-[40px] rounded-full px-4 py-2 text-xs tracking-[0.12em] transition-all ${
                       placeSlug === p.slug
                         ? 'border border-amberGlow bg-amberGlow/20 text-parchment'
                         : 'border border-parchment/15 bg-obsidian/60 text-sand/80 hover:border-parchment/30'
@@ -378,13 +385,13 @@ export function MemoryComposer({
                   value={newPlaceName}
                   onChange={(e) => setNewPlaceName(e.target.value)}
                   placeholder="New place name (e.g., Northern Islands)"
-                  className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
+                  className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-base sm:text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
                 />
                 <input
                   value={newPlaceTagline}
                   onChange={(e) => setNewPlaceTagline(e.target.value)}
                   placeholder="Short poetic tagline..."
-                  className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
+                  className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-base sm:text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
                 />
               </div>
             )}
@@ -392,7 +399,7 @@ export function MemoryComposer({
         </div>
 
         {/* Section 2: Personal Story */}
-        <div className="glass-surface rounded-3xl p-6 sm:p-8 space-y-6">
+        <div className="glass-surface rounded-3xl p-5 sm:p-8 space-y-6">
           <p className="text-[11px] uppercase tracking-[0.24em] text-amberGlow">
             02 · The Feeling & Story
           </p>
@@ -405,7 +412,7 @@ export function MemoryComposer({
               value={shortMemory}
               onChange={(e) => setShortMemory(e.target.value)}
               placeholder="One or two lines that bring this moment straight back..."
-              className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
+              className="w-full rounded-xl border border-parchment/15 bg-obsidian/70 px-4 py-3 text-base sm:text-sm text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
             />
           </div>
 
@@ -418,8 +425,37 @@ export function MemoryComposer({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="What did the air feel like? Who were you with? What made it unforgettable?"
-              className="w-full rounded-2xl border border-parchment/15 bg-obsidian/70 px-4 py-3.5 text-sm leading-relaxed text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
+              className="w-full rounded-2xl border border-parchment/15 bg-obsidian/70 px-4 py-3.5 text-base sm:text-sm leading-relaxed text-parchment placeholder:text-sand/35 focus:border-amberGlow focus:outline-none"
             />
+          </div>
+
+          <div className="space-y-2.5">
+            <label className="block text-xs uppercase tracking-[0.16em] text-sand/80">
+              Mood & Atmosphere (Optional)
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {MOOD_PRESETS.map((mood) => {
+                const active = selectedMoods.includes(mood);
+                return (
+                  <button
+                    key={mood}
+                    type="button"
+                    onClick={() =>
+                      setSelectedMoods((prev) =>
+                        prev.includes(mood) ? prev.filter((m) => m !== mood) : [...prev, mood]
+                      )
+                    }
+                    className={`min-h-[38px] rounded-full px-3.5 py-1.5 text-[11px] uppercase tracking-[0.14em] transition-all ${
+                      active
+                        ? 'border border-amberGlow/60 bg-amberGlow/20 text-parchment'
+                        : 'border border-parchment/15 bg-obsidian/60 text-sand/75 hover:border-parchment/30 hover:text-parchment'
+                    }`}
+                  >
+                    {mood}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -649,18 +685,18 @@ export function MemoryComposer({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-4">
+        <div className="flex flex-col-reverse sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-3 sm:gap-4">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-full px-6 py-3.5 text-xs uppercase tracking-[0.2em] text-sand hover:text-parchment"
+            className="min-h-[48px] rounded-full px-6 py-3.5 text-center text-xs uppercase tracking-[0.2em] text-sand hover:text-parchment"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving || uploading}
-            className="inline-flex items-center gap-2.5 rounded-full border border-amberGlow/60 bg-gradient-to-r from-amberGlow/25 to-amberGlow/10 px-8 py-3.5 text-xs uppercase tracking-[0.22em] text-parchment shadow-glow transition-all hover:bg-amberGlow/30 disabled:opacity-50"
+            className="inline-flex min-h-[50px] items-center justify-center gap-2.5 rounded-full border border-amberGlow/60 bg-gradient-to-r from-amberGlow/25 to-amberGlow/10 px-8 py-3.5 text-xs uppercase tracking-[0.22em] text-parchment shadow-glow transition-all hover:bg-amberGlow/30 disabled:opacity-50"
           >
             <Upload className="h-4 w-4 text-amberGlow" />
             {saving ? 'Saving to Journal…' : isEditing ? 'Update Memory' : 'Save Memory'}

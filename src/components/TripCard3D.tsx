@@ -17,6 +17,13 @@ export function TripCard3D({ trip, index, featured = false, onSelect }: TripCard
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glowX: 50, glowY: 50 });
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      !window.matchMedia('(pointer: fine)').matches
+    ) {
+      return;
+    }
     const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -66,8 +73,8 @@ export function TripCard3D({ trip, index, featured = false, onSelect }: TripCard
           transform: `rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg)`,
           transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className={`group relative cursor-pointer overflow-hidden rounded-[26px] border border-parchment/10 bg-midnight/70 shadow-glass transition-colors duration-500 hover:border-amberGlow/40 ${
-          featured ? 'h-[460px] sm:h-[520px]' : 'h-[430px] sm:h-[470px]'
+        className={`group relative cursor-pointer overflow-hidden rounded-[22px] sm:rounded-[26px] border border-parchment/10 bg-midnight/70 shadow-glass transition-all duration-500 hover:border-amberGlow/40 active:scale-[0.99] ${
+          featured ? 'h-[400px] sm:h-[520px]' : 'h-[370px] sm:h-[470px]'
         }`}
       >
         {/* Full-bleed destination photograph with smooth zoom */}

@@ -133,20 +133,20 @@ const ASSET_MAPPINGS = [
   {
     source:
       'C:/Users/Admin/.gemini/antigravity/brain/d92f65e8-b632-4d7a-9488-6923db83dde3/.user_uploaded/media_1796906443065_419134f6.jpg',
-    destRelative: 'public/trips/raygad-fort/meghadambari-night.jpg',
-    urlPath: '/trips/raygad-fort/meghadambari-night.jpg',
+    destRelative: 'public/trips/Raigad-fort/meghadambari-night.jpg',
+    urlPath: '/trips/Raigad-fort/meghadambari-night.jpg',
   },
   {
     source:
       'C:/Users/Admin/.gemini/antigravity/brain/d92f65e8-b632-4d7a-9488-6923db83dde3/.user_uploaded/media_1796906443070_82b5c0b4.jpg',
-    destRelative: 'public/trips/raygad-fort/dawn-citadel.jpg',
-    urlPath: '/trips/raygad-fort/dawn-citadel.jpg',
+    destRelative: 'public/trips/Raigad-fort/dawn-citadel.jpg',
+    urlPath: '/trips/Raigad-fort/dawn-citadel.jpg',
   },
   {
     source:
       'C:/Users/Admin/.gemini/antigravity/brain/d92f65e8-b632-4d7a-9488-6923db83dde3/.user_uploaded/media_1796906443079_84e262ff.jpg',
-    destRelative: 'public/trips/raygad-fort/mahadarwaja-celebration.jpg',
-    urlPath: '/trips/raygad-fort/mahadarwaja-celebration.jpg',
+    destRelative: 'public/trips/Raigad-fort/mahadarwaja-celebration.jpg',
+    urlPath: '/trips/Raigad-fort/mahadarwaja-celebration.jpg',
   },
   {
     source:

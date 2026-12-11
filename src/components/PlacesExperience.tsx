@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Camera, ImagePlus, Plus } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, Camera, ImagePlus, Plus, Volume2, VolumeX } from 'lucide-react';
 import { MediaItem, PlaceCollection, TripMemory } from '../types/memory';
 import { uploadMediaFile } from '../services/storageService';
+import { getSoundscapeForContext, soundscapeEngine } from '../utils/soundscape';
 import { ResolvedImage, ResolvedVideo } from './ResolvedMedia';
 
 interface PlacesExperienceProps {
@@ -35,6 +36,15 @@ export function PlacesExperience({
     'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1800&q=85'
   );
   const [creating, setCreating] = useState(false);
+  const [ambientPlaying, setAmbientPlaying] = useState(false);
+
+  useEffect(() => {
+    setAmbientPlaying(false);
+    soundscapeEngine.stop();
+    return () => {
+      soundscapeEngine.stop();
+    };
+  }, [selectedPlaceSlug]);
 
   const activePlace = useMemo(
     () => places.find((p) => p.slug === selectedPlaceSlug) || null,
@@ -43,8 +53,13 @@ export function PlacesExperience({
 
   const placeTrips = useMemo(() => {
     if (!activePlace) return [];
+    const seen = new Set<string>();
     return trips
-      .filter((t) => t.placeSlug === activePlace.slug)
+      .filter((t) => {
+        if (t.placeSlug !== activePlace.slug || seen.has(t.id)) return false;
+        seen.add(t.id);
+        return true;
+      })
       .sort((a, b) => b.visitDate.localeCompare(a.visitDate));
   }, [trips, activePlace]);
 
@@ -99,10 +114,21 @@ export function PlacesExperience({
 
   if (activePlace) {
     const allPhotos = placePhotos.map((p) => p.media);
+    const soundscape = getSoundscapeForContext(activePlace.slug, activePlace.name);
+
+    const toggleAmbient = () => {
+      if (ambientPlaying) {
+        soundscapeEngine.stop();
+        setAmbientPlaying(false);
+      } else {
+        const started = soundscapeEngine.start(soundscape.mode);
+        setAmbientPlaying(started);
+      }
+    };
 
     return (
-      <section key={activePlace.slug} className="animate-fade-up relative z-10 pb-36">
-        <div className="relative h-[68vh] min-h-[460px] w-full overflow-hidden">
+      <section key={activePlace.slug} className="animate-fade-up relative z-10 pb-32 sm:pb-36">
+        <div className="relative h-[56vh] min-h-[380px] sm:h-[68vh] sm:min-h-[460px] w-full overflow-hidden">
           <div className="h-full w-full transition-transform duration-[1400ms] ease-out scale-100">
             <ResolvedImage
               src={activePlace.coverImage}
@@ -113,15 +139,35 @@ export function PlacesExperience({
           </div>
           <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/55 to-obsidian/35" />
 
-          <div className="absolute inset-0 mx-auto flex max-w-7xl flex-col justify-between px-6 sm:px-10 lg:px-14 pt-28 pb-12">
-            <button
-              type="button"
-              onClick={() => onSelectPlace(null)}
-              className="inline-flex items-center gap-2 self-start rounded-full glass-pill px-4 py-2 text-[11px] uppercase tracking-[0.2em] text-parchment transition-colors hover:text-amberGlow"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              All Places
-            </button>
+          <div className="absolute inset-0 mx-auto flex max-w-7xl flex-col justify-between px-5 sm:px-10 lg:px-14 pt-24 sm:pt-28 pb-8 sm:pb-12">
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => onSelectPlace(null)}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-full glass-pill px-4 py-2 text-[11px] uppercase tracking-[0.2em] text-parchment transition-colors hover:text-amberGlow"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                All Places
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleAmbient}
+                title={`Toggle ${soundscape.label} atmosphere`}
+                className={`inline-flex min-h-[40px] items-center gap-2 rounded-full glass-pill px-4 py-2 text-[11px] uppercase tracking-[0.18em] transition-colors ${
+                  ambientPlaying
+                    ? 'border-amberGlow/55 text-amberGlow'
+                    : 'text-sand hover:text-parchment'
+                }`}
+              >
+                {ambientPlaying ? (
+                  <Volume2 className="h-3.5 w-3.5 text-amberGlow" />
+                ) : (
+                  <VolumeX className="h-3.5 w-3.5" />
+                )}
+                <span>{soundscape.label}</span>
+              </button>
+            </div>
 
             <div className="max-w-3xl space-y-4">
               <p className="text-[11px] uppercase tracking-[0.28em] text-amberGlow">
@@ -140,7 +186,7 @@ export function PlacesExperience({
           </div>
         </div>
 
-        <div className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-14 pt-16 space-y-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-10 lg:px-14 pt-10 sm:pt-16 space-y-14 sm:space-y-20">
           <div className="space-y-8">
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-parchment/10 pb-6">
               <div>
@@ -228,7 +274,7 @@ export function PlacesExperience({
                       alt={media.caption || trip.destinationName}
                       className="w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                     />
-                    <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-obsidian/95 via-obsidian/60 to-transparent p-5 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                    <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-obsidian/95 via-obsidian/65 to-transparent p-4 sm:p-5 opacity-100 sm:opacity-0 transition-opacity duration-300 sm:group-hover:opacity-100">
                       <p className="text-xs font-light text-parchment">{media.caption}</p>
                       <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-amberGlow">
                         {trip.destinationName} · {trip.dateDisplay}
@@ -277,8 +323,8 @@ export function PlacesExperience({
   }
 
   return (
-    <section className="relative z-10 mx-auto max-w-7xl px-6 sm:px-10 lg:px-14 pt-32 pb-36">
-      <div className="animate-fade-up flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-parchment/10 pb-10">
+    <section className="relative z-10 mx-auto max-w-7xl px-5 sm:px-10 lg:px-14 pt-24 sm:pt-32 pb-32 sm:pb-36">
+      <div className="animate-fade-up flex flex-col md:flex-row md:items-end justify-between gap-6 sm:gap-8 border-b border-parchment/10 pb-8 sm:pb-10">
         <div className="space-y-4">
           <p className="text-[11px] uppercase tracking-[0.28em] text-amberGlow">Places</p>
           <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-light text-parchment">
@@ -391,13 +437,13 @@ export function PlacesExperience({
         </form>
       )}
 
-      <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
+      <div className="mt-10 sm:mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7">
         {places.map((place, index) => (
           <div
             key={place.id}
             onClick={() => onSelectPlace(place.slug)}
-            className={`animate-fade-up group relative cursor-pointer overflow-hidden rounded-[26px] border border-parchment/10 bg-midnight/70 shadow-glass transition-all duration-500 hover:border-amberGlow/45 ${
-              index === 0 ? 'sm:col-span-2 lg:col-span-2 h-[380px]' : 'h-[380px]'
+            className={`animate-fade-up group relative cursor-pointer overflow-hidden rounded-[22px] sm:rounded-[26px] border border-parchment/10 bg-midnight/70 shadow-glass transition-all duration-500 hover:border-amberGlow/45 active:scale-[0.99] ${
+              index === 0 ? 'sm:col-span-2 lg:col-span-2 h-[300px] sm:h-[380px]' : 'h-[290px] sm:h-[380px]'
             }`}
             style={{ animationDelay: `${Math.min(index * 70, 350)}ms` }}
           >

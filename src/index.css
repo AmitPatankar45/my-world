@@ -9,6 +9,7 @@
 
   html {
     scroll-behavior: smooth;
+    overflow-x: hidden;
     background-color: #05070b;
     color: #ede5d8;
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -17,6 +18,14 @@
   body {
     overflow-x: hidden;
     background-color: #05070b;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role='button'],
+  a,
+  label {
+    touch-action: manipulation;
   }
 }
 
